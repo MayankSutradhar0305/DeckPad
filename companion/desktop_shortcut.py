@@ -1,4 +1,5 @@
 """Installs or repairs the DeckPad Companion iconed Desktop shortcut (`DeckPad.lnk`)."""
+import ctypes
 import os
 import subprocess
 import sys
@@ -7,15 +8,28 @@ from .assets.generate_icons import ensure_assets
 
 
 def get_desktop_dir() -> str:
-    res = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"],
-        capture_output=True,
-        text=True,
-        timeout=5,
-    )
-    path = res.stdout.strip()
-    if path and os.path.isdir(path):
-        return path
+    try:
+        buf = ctypes.create_unicode_buffer(260)
+        # CSIDL_DESKTOPDIRECTORY = 0x0010 resolves real Desktop even with OneDrive redirection
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0010, None, 0, buf) == 0:
+            path = buf.value.strip()
+            if path and os.path.isdir(path):
+                return path
+    except Exception:
+        pass
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        path = res.stdout.strip()
+        if path and os.path.isdir(path):
+            return path
+    except Exception:
+        pass
     return os.path.join(os.path.expanduser("~"), "Desktop")
 
 
@@ -57,6 +71,8 @@ $sc.Save()
         check=True,
         capture_output=True,
         text=True,
+        timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     return lnk_path
 
