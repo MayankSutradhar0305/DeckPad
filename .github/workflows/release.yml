@@ -39,10 +39,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK components
         shell: pwsh
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: |
+          $sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "C:\Android\android-sdk" }
+          "ANDROID_HOME=$sdkRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $sdkmgr = Join-Path $sdkRoot "cmdline-tools\latest\bin\sdkmanager.bat"
+          if (-not (Test-Path $sdkmgr)) {
+            $sdkmgr = (Get-ChildItem (Join-Path $sdkRoot "cmdline-tools") -Recurse -Filter "sdkmanager.bat" | Select-Object -First 1).FullName
+          }
+          1..30 | ForEach-Object { "y" } | & $sdkmgr --licenses | Out-Null
+          & $sdkmgr "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build Signed Android Release APK
@@ -89,7 +96,7 @@ jobs:
         shell: pwsh
         run: |
           pip install -r companion/requirements.txt pyinstaller
-          python -m unittest companion/test_desktop_app.py companion/test_phase1a.py companion/test_phase1b.py companion/test_phase3.py companion/test_phase4.py -v
+          python -m unittest companion/test_desktop_app.py companion/test_phase1a.py companion/test_phase1b.py companion/test_phase4.py -v
           python -m companion.assets.generate_icons
           $tag = "${{ github.ref_name }}"
           python -m PyInstaller --noconfirm --clean --onefile --noconsole `

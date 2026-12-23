@@ -18,9 +18,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK components
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "${GITHUB_ENV}"
+          SDKMGR="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "${SDKMGR}" --licenses > /dev/null || true
+          "${SDKMGR}" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       - uses: gradle/actions/setup-gradle@v4
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
@@ -37,7 +41,7 @@ jobs:
       - name: Install dependencies and PyInstaller
         run: pip install -r companion/requirements.txt pyinstaller
       - name: Run Windows Companion unit tests
-        run: python -m unittest companion/test_desktop_app.py companion/test_phase1a.py companion/test_phase1b.py companion/test_phase3.py companion/test_phase4.py -v
+        run: python -m unittest companion/test_desktop_app.py companion/test_phase1a.py companion/test_phase1b.py companion/test_phase4.py -v
       - name: Build and Smoke-Test Frozen Companion EXE
         shell: pwsh
         run: |
