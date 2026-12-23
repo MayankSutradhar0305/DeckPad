@@ -1,0 +1,36 @@
+# Build & IDE caches
+.gradle/
+.kotlin/
+.cxx/
+build/
+**/build/
+**/.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Release packaging artifacts
+dist_release/
+dist/
+build_exe/
+*.spec
+
+# Local machine & signing secrets (never commit)
+local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

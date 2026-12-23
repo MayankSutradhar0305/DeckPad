@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate tag matches versionName
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $gradle = Get-Content android/app/build.gradle.kts -Raw
+          if ($gradle -notmatch "versionName\s*=\s*`"$tag`"") {
+            throw "Tag $tag does not match versionName in android/app/build.gradle.kts"
+          }
+
+      - name: Verify signing secrets are present
+        shell: pwsh
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DECKPAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.DECKPAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DECKPAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DECKPAD_KEY_PASSWORD }}
+        run: |
+          if (-not $env:KEYSTORE_BASE64 -or -not $env:KEYSTORE_PASSWORD -or -not $env:KEY_ALIAS -or -not $env:KEY_PASSWORD) {
+            throw "Missing DECKPAD_KEYSTORE_* repository secrets. Refusing debug-signed release."
+          }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        shell: pwsh
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Signed Android Release APK
+        shell: pwsh
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DECKPAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.DECKPAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DECKPAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DECKPAD_KEY_PASSWORD }}
+        run: |
+          $ksDir = Join-Path $env:RUNNER_TEMP "ks"
+          New-Item -ItemType Directory -Force $ksDir | Out-Null
+          $ksPath = Join-Path $ksDir "deckpad-release.jks"
+          [IO.File]::WriteAllBytes($ksPath, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
+          $env:KEYSTORE_FILE = $ksPath
+          Set-Location android
+          .\gradlew.bat assembleRelease lintDebug --no-daemon
+
+      - name: Verify Release APK Signature and Metadata
+        shell: pwsh
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.DECKPAD_CERT_SHA256 || 'b9ee48adde6bae3fc7b038c8d3ac91f7ac0a55c08f193ae6b50b59f63052cbc6' }}
+        run: |
+          $apk = "android\app\build\outputs\apk\release\app-release.apk"
+          $apksigner = Join-Path $env:ANDROID_HOME "build-tools\34.0.0\apksigner.bat"
+          $aapt2 = Join-Path $env:ANDROID_HOME "build-tools\34.0.0\aapt2.exe"
+          $verifyOut = & $apksigner verify --verbose --print-certs $apk 2>&1 | Out-String
+          Write-Host $verifyOut
+          if ($LASTEXITCODE -ne 0) { throw "apksigner verification failed." }
+          if ($verifyOut -notmatch $env:EXPECTED_CERT_SHA256.ToLower()) {
+            throw "Signing certificate SHA-256 mismatch! Expected $($env:EXPECTED_CERT_SHA256)"
+          }
+          $badging = & $aapt2 dump badging $apk | Out-String
+          $tagVer = "${{ github.ref_name }}".TrimStart('v')
+          if ($badging -notmatch "package: name='com\.deck\.pad'.*versionName='$tagVer'") {
+            throw "APK package ID or versionName mismatch in badging output."
+          }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test, Package, and Smoke-Test Windows Companion EXE
+        shell: pwsh
+        run: |
+          pip install -r companion/requirements.txt pyinstaller
+          python -m unittest companion/test_desktop_app.py companion/test_phase1a.py companion/test_phase1b.py companion/test_phase3.py companion/test_phase4.py -v
+          python -m companion.assets.generate_icons
+          $tag = "${{ github.ref_name }}"
+          python -m PyInstaller --noconfirm --clean --onefile --noconsole `
+            --name "DeckPad-$tag-Windows-x64" `
+            --icon companion/assets/deckpad.ico `
+            --hidden-import pystray._win32 `
+            --hidden-import PIL._tkinter_finder `
+            companion_entry.py
+          $exe = "dist\DeckPad-$tag-Windows-x64.exe"
+          $ipc = "$env:LOCALAPPDATA\DeckPad\instance.json"
+          if (Test-Path $ipc) { Remove-Item $ipc -Force }
+          $p = Start-Process $exe -ArgumentList "--background" -PassThru
+          for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Seconds 1; if (Test-Path $ipc) { break } }
+          if ($p.HasExited -or -not (Test-Path $ipc)) { throw "Packaged EXE failed IPC smoke test." }
+          & $exe --toggle
+          for ($j = 0; $j -lt 15 -and -not $p.HasExited; $j++) { Start-Sleep -Seconds 1 }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; throw "Packaged EXE failed --toggle exit." }
+
+      - name: Prepare Release Assets, Clean Source ZIP, and Checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          New-Item -ItemType Directory -Force dist_release | Out-Null
+          Copy-Item android/app/build/outputs/apk/release/app-release.apk "dist_release/DeckPad-$tag-Android.apk"
+          Copy-Item "dist/DeckPad-$tag-Windows-x64.exe" "dist_release/DeckPad-$tag-Windows-x64.exe"
+          $body = (Get-Content GITHUB_RELEASE.md -Raw) -replace '<OWNER>/<REPO>', '${{ github.repository }}'
+          Set-Content -Path (Join-Path $env:RUNNER_TEMP "RELEASE_BODY.md") -Value $body -Encoding utf8
+          python -c "
+          import hashlib, os, zipfile
+          tag = os.environ['GITHUB_REF_NAME']
+          out_zip = f'dist_release/DeckPad-{tag}-Source.zip'
+          skip_dirs = {'.git', '.idea', '.gradle', '.kotlin', '.cxx', 'build', 'dist', 'dist_release', 'build_exe', '__pycache__', '.pytest_cache', '.venv', 'venv'}
+          skip_files = {'local.properties', 'keystore.properties', '.env'}
+          skip_exts = ('.jks', '.keystore', '.apk', '.aab', '.exe', '.spec')
+          with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
+              for root, dirs, files in os.walk('.'):
+                  dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
+                  for fn in sorted(files):
+                      if fn in skip_files or fn.endswith(skip_exts): continue
+                      full = os.path.join(root, fn)
+                      rel = os.path.relpath(full, '.').replace(os.sep, '/')
+                      zi = zipfile.ZipInfo.from_file(full, arcname=rel)
+                      if fn == 'gradlew' or rel.endswith('.sh'): zi.external_attr = 0o100755 << 16
+                      zf.writestr(zi, open(full, 'rb').read(), compress_type=zipfile.ZIP_DEFLATED)
+          with zipfile.ZipFile(out_zip, 'r') as zf:
+              for n in zf.namelist():
+                  assert '\\\\' not in n, f'Backslash in {n}'
+                  parts = set(n.split('/'))
+                  assert not (parts & skip_dirs), f'Forbidden dir in {n}'
+                  assert not n.endswith(skip_exts), f'Forbidden file in {n}'
+                  assert os.path.basename(n) not in skip_files, f'Forbidden config in {n}'
+          lines = []
+          for fn in sorted(os.listdir('dist_release')):
+              if fn == 'SHA256SUMS.txt': continue
+              h = hashlib.sha256(open(os.path.join('dist_release', fn), 'rb').read()).hexdigest()
+              lines.append(f'{h}  {fn}')
+          open('dist_release/SHA256SUMS.txt', 'w', encoding='ascii', newline='\n').write('\n'.join(lines) + '\n')
+          "
+
+      - name: Create Draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          body_path: ${{ runner.temp }}/RELEASE_BODY.md
+          files: dist_release/*
