@@ -2,9 +2,9 @@
 
 Low-latency Android precision touchpad and ANSI keyboard paired with a standalone Windows Desktop & System Tray Companion.
 
-![DeckPad Split Mode Preview](assets/screenshots/split-both-mode.png)
+![DeckPad Split Mode Preview](https://raw.githubusercontent.com/MayankSutradhar0305/DeckPad/main/assets/screenshots/split-both-mode.png)
 
-> **Release Status Notice:** Python unit tests (`13/13`), Android release build (`lintDebug` 0 errors), APK signature verification, local Windows `.exe` IPC smoke testing, on-device `testTouchpadEngineAndBtHidModifiers1To1` (`SM-T835`), and live USB `adb reverse tcp:5005` Companion TCP handshake passed. Clean-machine Windows 10/11 verification without Python, live interactive BT HID/SPP/Wi-Fi input sessions, and legacy Android 4.4–8.1 testing remain pending in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+> **Release Status Notice:** Python unit tests (`13/13`), Android release build (`lintDebug` 0 errors), APK signature verification, local Windows `.exe` IPC smoke testing, on-device `testTouchpadEngineAndBtHidModifiers1To1` (`SM-T835`), and live USB `adb reverse tcp:5005` Companion TCP handshake passed. Clean-machine Windows 10/11 verification without Python, live interactive BT HID/SPP/Wi-Fi input sessions, and legacy Android 4.4–8.1 testing remain pending in [RELEASE_CHECKLIST.md](https://github.com/MayankSutradhar0305/DeckPad/blob/main/RELEASE_CHECKLIST.md).
 
 ## Highlights
 
@@ -36,7 +36,7 @@ Low-latency Android precision touchpad and ANSI keyboard paired with a standalon
 
 1. Download **`DeckPad-v1.0.0-Android.apk`** and install it on your Android device.
 2. *(Optional for USB, Wi-Fi, or Android 4.4–8.1)* Download and run **`DeckPad-v1.0.0-Windows-x64.exe`** on your Windows PC.
-3. Follow [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) to pair and connect.
+3. Follow [docs/SETUP_GUIDE.md](https://github.com/MayankSutradhar0305/DeckPad/blob/main/docs/SETUP_GUIDE.md) to pair and connect.
 
 ## System Requirements
 
@@ -66,15 +66,15 @@ Get-FileHash DeckPad-v1.0.0-Android.apk, DeckPad-v1.0.0-Windows-x64.exe, DeckPad
 
 ## Known Issues
 
-- Clean-machine testing on fresh Windows 10/11 PCs without Python and interactive end-to-end validation over Bluetooth HID, SPP, and Wi-Fi QR pairing remain pending manual QA in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- Clean-machine testing on fresh Windows 10/11 PCs without Python and interactive end-to-end validation over Bluetooth HID, SPP, and Wi-Fi QR pairing remain pending manual QA in [RELEASE_CHECKLIST.md](https://github.com/MayankSutradhar0305/DeckPad/blob/main/RELEASE_CHECKLIST.md).
 - Standalone `.exe` is not Authenticode-signed and may trigger a Windows Defender SmartScreen prompt on first launch.
 
 ## Documentation
 
-- [README](README.md)
-- [Setup Guide](docs/SETUP_GUIDE.md)
-- [Build Guide](docs/BUILD_GUIDE.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [README](https://github.com/MayankSutradhar0305/DeckPad/blob/main/README.md)
+- [Setup Guide](https://github.com/MayankSutradhar0305/DeckPad/blob/main/docs/SETUP_GUIDE.md)
+- [Build Guide](https://github.com/MayankSutradhar0305/DeckPad/blob/main/docs/BUILD_GUIDE.md)
+- [Troubleshooting](https://github.com/MayankSutradhar0305/DeckPad/blob/main/docs/TROUBLESHOOTING.md)
 
 ## Full Changelog
 
