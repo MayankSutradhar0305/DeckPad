@@ -115,6 +115,17 @@ jobs:
           for ($j = 0; $j -lt 15 -and -not $p.HasExited; $j++) { Start-Sleep -Seconds 1 }
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; throw "Packaged EXE failed --toggle exit." }
 
+          choco install innosetup -y --no-progress | Out-Null
+          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found." }
+          $ver = $tag.TrimStart('v')
+          New-Item -ItemType Directory -Force dist_release | Out-Null
+          & $iscc "/DAppVersion=$ver" "/DRepoRoot=$(Get-Location)" "/DExePath=$(Get-Location)\$exe" "/DOutputDir=$(Get-Location)\dist_release" "/DOutputBase=DeckPad-$tag-Windows-x64-Setup" packaging\windows\DeckPad.iss
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "dist_release\DeckPad-$tag-Windows-x64-Setup.exe")) { throw "Inno Setup installer build failed." }
+          $instDir = Join-Path $env:RUNNER_TEMP "dp_rel_inst"
+          $sp = Start-Process -FilePath "dist_release\DeckPad-$tag-Windows-x64-Setup.exe" -ArgumentList "/VERYSILENT", "/DIR=$instDir", "/SUPPRESSMSGBOXES", "/NORESTART", '/TASKS=""' -Wait -PassThru
+          if ($sp.ExitCode -ne 0 -or -not (Test-Path "$instDir\DeckPad.exe")) { throw "Installer check failed." }
+
       - name: Prepare Release Assets, Clean Source ZIP, and Checksums
         shell: pwsh
         run: |

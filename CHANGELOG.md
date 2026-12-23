@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic
 - Windows multi-touch gesture engine (1F tap/drag, 2F right-click/scroll/pinch, 3F Search/Task View/Show Desktop/App Switch, 4F Notifications/Virtual Desktops).
 - Encrypted Wi-Fi transport (`HKDF-SHA256`, `AES-256-CTR + HMAC-SHA256`, 128-bit QR ECDH P-256 and RFC 9382 P-256 SPAKE2 8-character pairing, replay sequence protection).
 - Editable 8-slot shortcut bars with automatic foreground `.exe` profile switching.
-- Standalone Windows Companion executable (`DeckPad-v1.0.0-Windows-x64.exe`) with system tray controls and single-instance IPC.
+- Standalone Windows Companion executable (`DeckPad-v1.0.0-Windows-x64.exe`) and 1-click Windows Setup Installer (`DeckPad-v1.0.0-Windows-x64-Setup.exe`) with Start Menu/Desktop shortcuts, optional firewall helper, system tray controls, and single-instance IPC.
 
 ### Changed
 - Improved typing accuracy with `15.0U` landscape / `13.0U` portrait ANSI key proportions, `10dp` gap-forgiving hitboxes, homing ridges, and floating key previews.

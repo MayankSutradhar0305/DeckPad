@@ -75,3 +75,13 @@ python -m PyInstaller --noconfirm --clean --onefile --noconsole `
   companion_entry.py
 ```
 Output: `dist/DeckPad-v1.0.0-Windows-x64.exe`
+
+### Build 1-Click Windows Setup Installer (Inno Setup 6)
+```powershell
+ISCC.exe "/DAppVersion=1.0.0" "/DRepoRoot=$(Get-Location)" `
+  "/DExePath=$(Get-Location)\dist\DeckPad-v1.0.0-Windows-x64.exe" `
+  "/DOutputDir=$(Get-Location)\dist_release" `
+  "/DOutputBase=DeckPad-v1.0.0-Windows-x64-Setup" `
+  packaging\windows\DeckPad.iss
+```
+Output: `dist_release/DeckPad-v1.0.0-Windows-x64-Setup.exe`

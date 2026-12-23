@@ -52,6 +52,15 @@ jobs:
             --hidden-import pystray._win32 `
             --hidden-import PIL._tkinter_finder `
             companion_entry.py
+          choco install innosetup -y --no-progress | Out-Null
+          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe not found after Inno Setup install." }
+          New-Item -ItemType Directory -Force dist_release | Out-Null
+          & $iscc "/DAppVersion=1.0.0" "/DRepoRoot=$(Get-Location)" "/DExePath=$(Get-Location)\dist\DeckPad-CI-Windows-x64.exe" "/DOutputDir=$(Get-Location)\dist_release" "/DOutputBase=DeckPad-CI-Windows-x64-Setup" packaging\windows\DeckPad.iss
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "dist_release\DeckPad-CI-Windows-x64-Setup.exe")) { throw "Inno Setup build failed." }
+          $instDir = Join-Path $env:RUNNER_TEMP "dp_inst"
+          & "dist_release\DeckPad-CI-Windows-x64-Setup.exe" /VERYSILENT /DIR="$instDir" /SUPPRESSMSGBOXES /NORESTART /TASKS="" | Out-Null
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$instDir\DeckPad.exe")) { throw "Silent installer verification failed." }
           $exe = "dist\DeckPad-CI-Windows-x64.exe"
           $ipc = "$env:LOCALAPPDATA\DeckPad\instance.json"
           if (Test-Path $ipc) { Remove-Item $ipc -Force }

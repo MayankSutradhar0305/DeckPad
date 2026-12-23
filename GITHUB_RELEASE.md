@@ -34,9 +34,9 @@ Low-latency Android precision touchpad and ANSI keyboard paired with a standalon
 
 ## Installation
 
-1. Download **`DeckPad-v1.0.0-Android.apk`** and install it on your Android device.
-2. *(Optional for USB, Wi-Fi, or Android 4.4–8.1)* Download and run **`DeckPad-v1.0.0-Windows-x64.exe`** on your Windows PC.
-3. Follow [docs/SETUP_GUIDE.md](https://github.com/MayankSutradhar0305/DeckPad/blob/main/docs/SETUP_GUIDE.md) to pair and connect.
+1. **Android:** Tap and install **`DeckPad-v1.0.0-Android.apk`**.
+2. **Windows (Recommended 1-Click Installer):** Double-click **`DeckPad-v1.0.0-Windows-x64-Setup.exe`** (installs Desktop shortcut, Firewall rule, and launches automatically) — or run **`DeckPad-v1.0.0-Windows-x64.exe`** directly without installing. *(Not needed if using Bluetooth HID on Android 9+.)*
+3. Follow the simple guide in [README.md](https://github.com/MayankSutradhar0305/DeckPad/blob/main/README.md) or [docs/SETUP_GUIDE.md](https://github.com/MayankSutradhar0305/DeckPad/blob/main/docs/SETUP_GUIDE.md).
 
 ## System Requirements
 
@@ -52,7 +52,8 @@ Low-latency Android precision touchpad and ANSI keyboard paired with a standalon
 ## Downloads
 
 - `DeckPad-v1.0.0-Android.apk` — Signed Android APK (`com.deck.pad`, `versionCode 15`)
-- `DeckPad-v1.0.0-Windows-x64.exe` — Standalone Windows 64-bit Companion
+- `DeckPad-v1.0.0-Windows-x64-Setup.exe` — **1-Click Windows 10/11 Installer** (Desktop shortcut + Firewall + auto-launch)
+- `DeckPad-v1.0.0-Windows-x64.exe` — Portable standalone Windows 64-bit EXE (no install needed)
 - `DeckPad-v1.0.0-Source.zip` — Clean repository source archive
 - `SHA256SUMS.txt` — SHA-256 checksums for all release files
 
